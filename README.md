@@ -52,7 +52,7 @@ durur ve log'a yazar.
 |---|---|---|---|
 | ALT | ALT | 1 × 4 | Cumhurbaşkanı adayları |
 | | | 2 × 6 | 5 parti + DİĞER |
-| ÜST | UST_3 | 4 × 6 | s1-2 oran, s3-4 oran + vekil |
+| ÜST | UST_3 | 4 × 6 | s1-2 oran, s3-4 vekil |
 | | UST_4 | 2 × 5 | oran + vekil |
 | | UST_5 | 2 × 2 | ittifaklar |
 | | UST_6 | 2 × 3 | ittifaklar |
@@ -60,6 +60,10 @@ durur ve log'a yazar.
 | | SOL_2 | 2 × 3 | aday, oran, fotoğraf |
 
 Bu sayılar sahne ağacından ölçüldü, tahmin değil.
+
+UST_3'ün 3. ve 4. sayfaları yalnızca vekil sayısı gösterir; sahnede bu
+sayfalarda `ORAN1` / `ORAN2` container'ı yoktur. Uygulama oraya oran
+göndermez (göndermek Viz'de `invalid container name` hatası üretiyordu).
 
 SOL şerit **her zaman Türkiye genelini** gösterir. ALT ve ÜST aynı ili gösterir —
 altta Ankara üstte İzmir olmaz. İl imleci ALT listesi başa döndüğünde ilerler:
@@ -270,6 +274,26 @@ Gerçek veri birkaç saniye sonra arka planda gelip üzerine yazar.
 `veri.json` okunur. Yayın gecesi API tuhaflık yaparsa tek satırla eski düzene
 dönmek içindir.
 
+**API koparsa** uygulama durmaz: son sağlam veriyle dönmeye devam eder ve
+API'yi sormayı sürdürür; API geri geldiğinde kendiliğinden bağlanır. Tek bir
+sorgu `ZAMANASIMI` saniyeden (varsayılan 15) uzun sürerse kesilir, döngü
+takılmaz.
+
+### Besleme uyarısı
+
+API sürüm cevabında besleme servisinin durumunu da gönderir (karantinadaki
+iller, uzun süredir güncellenemeyen seçimler). Sorun varsa veri göstergesi
+**BESLEME UYARISI (n) — tıkla** olur; tıklanınca tam liste açılır. Uyarılar
+`error` loguna da yazılır. Sahneye hiçbir şey yazılmaz; yayın son sağlam
+veriyle devam eder.
+
+### İttifaklar seçime göre
+
+API her seçim için o seçimin ittifak üyeliğini (`ittifakUyeleri`) gönderir.
+İttifak sayfaları (UST_5 / UST_6) ve ittifak vekil toplamları bu üyelikle
+hesaplanır; 2018'in Millet İttifakı 2023'ünkünden farklıdır, 2015'te ittifak
+yoktur. Üyelik bilgisi olmayan seçimde partinin genel ittifakı kullanılır.
+
 ### Ölçülen değerler
 
 | | |
@@ -333,7 +357,7 @@ Form1.cs / Form1.Designer.cs     arayüz
 - [ ] Viz Artist **kapalı**
 - [ ] Sahnenin Stage ağacı bir kere açılıp kaydedilmiş
 - [ ] `iplist`'te doğru engine, `sahne`'de doğru sahne yolu
-- [ ] `api`'de doğru adres ve okuma anahtarı, veri göstergesi yeşil
+- [ ] `api`'de doğru adres ve okuma anahtarı, veri göstergesi yeşil, BESLEME UYARISI yok
 - [ ] Seçim listelerinde doğru CB ve MV seçimi
 - [ ] İl grubu kotaları ve yayına açık iller gözden geçirilmiş
 - [ ] HAZIRLA → ekranda doğru değerler → VER
