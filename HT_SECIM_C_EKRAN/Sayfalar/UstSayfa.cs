@@ -9,8 +9,9 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
     ///
     /// Sahne agacindan olculen duzenler:
     ///
-    ///   UST_3 : 4 sayfa x 6 satir. Sayfa 1-2'de yalnizca oran container'i
-    ///           var, sayfa 3-4'te oranin yaninda MV container'i da var.
+    ///   UST_3 : 4 sayfa x 6 satir. Sayfa 1-2'de yalnizca ORAN, sayfa 3-4'te
+    ///           yalnizca MV container'i var (Viz, SAYFA3/4 ORAN1-2 icin
+    ///           "invalid container name" donduruyor; o yuzden gonderilmiyor).
     ///   UST_4 : 2 sayfa x 5 satir. Her sayfada oran + MV birlikte.
     ///
     /// Sayfa, siralamanin KACINCI diliminden beslendigini kendisi biliyor:
@@ -39,6 +40,9 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
             this.atla        = atla;
             this.vekilGoster = vekilGoster;
         }
+
+        /// <summary> UST_3'un vekil sayfalarinda (3-4) oran container'i yok. </summary>
+        private bool OranVar { get { return !(duzen == 3 && vekilGoster); } }
 
         public override string Ad
         {
@@ -100,10 +104,11 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
                 komutlar.Add(SahneSurucu.MetinKomutu(CEkranAdlari.UstAd(duzen, sayfa, sira),
                     dolu ? SahneSurucu.AdMetni(DataService.OyAdi(baglam.SecimMV, oy.Kod)) : ""));
 
-                SahneSurucu.OranKomutlari(komutlar,
-                    CEkranAdlari.UstOran(duzen, sayfa, sira, 1),
-                    CEkranAdlari.UstOran(duzen, sayfa, sira, 2),
-                    dolu ? oy.Oran : 0);
+                if (OranVar)
+                    SahneSurucu.OranKomutlari(komutlar,
+                        CEkranAdlari.UstOran(duzen, sayfa, sira, 1),
+                        CEkranAdlari.UstOran(duzen, sayfa, sira, 2),
+                        dolu ? oy.Oran : 0);
 
                 if (vekilGoster)
                     komutlar.Add(SahneSurucu.MetinKomutu(CEkranAdlari.UstMv(duzen, sayfa, sira),
@@ -200,9 +205,10 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
             komutlar.Add(SahneSurucu.MetinKomutu(CEkranAdlari.UstAd(duzen, sayfa, satirSayisi),
                 SahneSurucu.AdMetni("DİĞER")));
 
-            SahneSurucu.OranKomutlari(komutlar,
-                CEkranAdlari.UstOran(duzen, sayfa, satirSayisi, 1),
-                CEkranAdlari.UstOran(duzen, sayfa, satirSayisi, 2), diger);
+            if (OranVar)
+                SahneSurucu.OranKomutlari(komutlar,
+                    CEkranAdlari.UstOran(duzen, sayfa, satirSayisi, 1),
+                    CEkranAdlari.UstOran(duzen, sayfa, satirSayisi, 2), diger);
 
             SahneSurucu.RenkEkle(komutlar, CEkranAdlari.UstRenk(duzen, sayfa, satirSayisi),
                 DataService.RenkKodu(null, "DIGER"));

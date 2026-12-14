@@ -309,8 +309,11 @@ namespace HT_SECIM_C_EKRAN
             Secim cb = cmb_cb.SelectedItem as Secim;
             Secim mv = cmb_mv.SelectedItem as Secim;
 
-            CEkranSecenekleri.SecimCB = cb == null ? "" : cb.Kod;
-            CEkranSecenekleri.SecimMV = mv == null ? "" : mv.Kod;
+            // Kutu bossa (veri henuz gelmedi) ayar dosyasindaki secim
+            // korunuyor; yoksa "" yazilir, kapanista kaydedilir ve
+            // operatorun sectigi secim kaybolurdu.
+            if (cmb_cb.Items.Count > 0) CEkranSecenekleri.SecimCB = cb == null ? "" : cb.Kod;
+            if (cmb_mv.Items.Count > 0) CEkranSecenekleri.SecimMV = mv == null ? "" : mv.Kod;
         }
 
         /// <summary>
@@ -777,6 +780,19 @@ namespace HT_SECIM_C_EKRAN
             VeriKaynagi.OnYeniVeri += VeriKaynagi_OnYeniVeri;
             VeriKaynagi.OnDurum    += VeriKaynagi_OnDurum;
 
+            // Besleme uyarisi varken gostergeye tiklayinca tam liste.
+            lbl_veri.Cursor = Cursors.Hand;
+            lbl_veri.Click += delegate
+            {
+                string[] u = VeriKaynagi.BeslemeUyarilari;
+                if (u.Length == 0) return;
+
+                MessageBox.Show(string.Join("\n\n", u) +
+                    "\n\nBu il / seçimlerde ekrandaki rakamlar eski olabilir.\n" +
+                    "Ayrıntı: beslemenin konsolu ya da /durum sayfası.",
+                    "BESLEME UYARISI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            };
+
             VeriKaynagi.Baslat();
             VeriGostergesiniTazele();
         }
@@ -795,9 +811,47 @@ namespace HT_SECIM_C_EKRAN
         {
             SafeInvoke(delegate
             {
+                bool ilkVeri = !DataService.Yuklendi;
+
                 DataService.Uygula(veri);
+
+                // Onbelleksiz ilk acilista kutular bos veriyle kurulmustu;
+                // secim listesi degistiginde de (gece yeni secim tanimlandi)
+                // kutular yeniden doldurulmali. Secili secim korunuyor.
+                if (ilkVeri || SecimListesiDegisti())
+                {
+                    CLog.Log("SECIM LISTESI YENILENDI", DataService.Veri.Secimler.Count + " secim");
+                    SecimleriYukle();
+                }
+
+                // Il listesi veri yokken plaka numarasiyla kurulmustu.
+                // Gruplar yeniden OKUNMUYOR: operatorun kapattigi iller ve
+                // kotalar korunsun; yalnizca adlar tazeleniyor.
+                if (ilkVeri)
+                {
+                    IlGruplari.AdlariTazele();
+                    IlKutulariniKur();
+                }
+
                 VeriGostergesiniTazele();
+                DurumuTazele();
             });
+        }
+
+        /// <summary> Verideki secim kodlari kutulardakinden farkli mi. </summary>
+        private bool SecimListesiDegisti()
+        {
+            HashSet<string> kutuda = new HashSet<string>();
+
+            foreach (object o in cmb_cb.Items) { Secim s = o as Secim; if (s != null) kutuda.Add(s.Kod); }
+            foreach (object o in cmb_mv.Items) { Secim s = o as Secim; if (s != null) kutuda.Add(s.Kod); }
+
+            if (kutuda.Count != DataService.Veri.Secimler.Count) return true;
+
+            foreach (Secim s in DataService.Veri.Secimler)
+                if (!kutuda.Contains(s.Kod)) return true;
+
+            return false;
         }
 
         private void VeriKaynagi_OnDurum(KaynakDurumu durum, string aciklama)
@@ -817,6 +871,17 @@ namespace HT_SECIM_C_EKRAN
             switch (VeriKaynagi.Durum)
             {
                 case KaynakDurumu.Bagli:
+                    string[] uyarilar = VeriKaynagi.BeslemeUyarilari;
+
+                    // Besleme sorunu: veri geliyor gibi gorunse de bir il ya
+                    // da secim guncellenmiyor. Gosterge turuncu, tiklayinca liste.
+                    if (uyarilar.Length > 0)
+                    {
+                        lbl_veri.Text = "BESLEME UYARISI (" + uyarilar.Length + ")  — tıkla";
+                        lbl_veri.BackColor = Color.FromArgb(214, 96, 20);
+                        break;
+                    }
+
                     lbl_veri.Text = "VERİ  " + VeriKaynagi.SonGuncelleme.ToString("HH:mm") +
                                     "   (sürüm " + VeriKaynagi.SonSurum + ")";
                     lbl_veri.BackColor = Tema.Yesil;
@@ -859,6 +924,10 @@ namespace HT_SECIM_C_EKRAN
             if (engine.isConnected)
             {
                 CLog.Log("OPERATOR", "BAGLANTIYI KES");
+
+                // Bilerek kesilen baglanti kopma degil: geri baglaninca
+                // yayin kendiliginden surdurulmemeli.
+                operatorKesti = true;
                 engine.Disconnect();
                 DurumuTazele();
                 return;
@@ -873,6 +942,7 @@ namespace HT_SECIM_C_EKRAN
             }
 
             CLog.Log("OPERATOR", "BAGLAN " + secili.IP + ":" + secili.Port);
+            operatorKesti = false;
             engine.Connect(secili);
 
             DurumuTazele();
@@ -894,6 +964,13 @@ namespace HT_SECIM_C_EKRAN
             SafeInvoke(delegate
             {
                 DurumuTazele();
+
+                // Kopmadan once yayindaysak once onu surdur; sahne YUKLENMEZ.
+                if (kopmadaYayindaydi)
+                {
+                    YayiniSurdur();
+                    return;
+                }
 
                 if (SahneAyarlari.Yukleme == YuklemeModu.Elle) return;
 
@@ -986,12 +1063,91 @@ namespace HT_SECIM_C_EKRAN
                 // komut gondermeye calisip log'u hata ile doldurur.
                 if (motor.Yayinda)
                 {
-                    CLog.Error("YAYIN DURDURULDU", "engine baglantisi koptu");
+                    // Operator kendisi kesmediyse bu bir kopma: baglanti
+                    // geri gelince yayin kendiliginden surdurulecek.
+                    kopmadaYayindaydi = !operatorKesti;
+
+                    CLog.Error("YAYIN DURDURULDU", "engine baglantisi koptu" +
+                        (kopmadaYayindaydi ? " - baglanti gelince surdurulecek" : ""));
                     motor.Al();
                 }
 
+                operatorKesti = false;
                 DurumuTazele();
             });
+        }
+
+        /// <summary> Kopma aninda donus yayindaydi; baglanti gelince surdurulecek. </summary>
+        private bool kopmadaYayindaydi;
+
+        /// <summary> Baglanti operator tarafindan bilerek kesildi. </summary>
+        private bool operatorKesti;
+
+        /// <summary> Yayin kendiliginden surdurulemedi; operator SAHNEYİ VER / OKU / VER yapmali. </summary>
+        private bool operatorGerekli;
+
+        /// <summary>
+        /// Kopmadan sonra baglanti geri geldi: donusu sahneyi YUKLEMEDEN
+        /// surdurur.
+        ///
+        /// Ag kopmasinda engine sahneyi kaybetmez; yalnizca director id'leri
+        /// tazelenmek icin sahne yeniden okunuyor (SAHNEYİ OKU ile ayni is)
+        /// ve donus VER ile ayni yoldan baslatiliyor.
+        ///
+        /// Katman BOSSA engine yeniden baslamis demektir. O durumda sahneye
+        /// dokunulmuyor - YUKLEME = ELLE karari bozulmasin - ve operator
+        /// uyariliyor.
+        /// </summary>
+        private void YayiniSurdur()
+        {
+            kopmadaYayindaydi = false;
+
+            try
+            {
+                if (!KatmanDolu())
+                {
+                    OperatoruUyar("katman bos, engine yeniden baslamis olabilir");
+                    return;
+                }
+
+                if (!sahne.SahneyiOku())
+                {
+                    OperatoruUyar("sahne okunamadi");
+                    return;
+                }
+
+                if (!DataService.Yuklendi || !IlGruplari.Hazir)
+                {
+                    OperatoruUyar("veri ya da donus listesi hazir degil");
+                    return;
+                }
+
+                motor.Ver();
+
+                if (!motor.Yayinda)
+                {
+                    OperatoruUyar("donus baslatilamadi");
+                    return;
+                }
+
+                operatorGerekli = false;
+                CLog.Log("YAYIN SURDURULDU", "baglanti geri geldi, sahne yeniden okundu");
+            }
+            catch (Exception ex)
+            {
+                OperatoruUyar(ex.Message);
+            }
+            finally
+            {
+                DurumuTazele();
+            }
+        }
+
+        private void OperatoruUyar(string sebep)
+        {
+            operatorGerekli = true;
+            CLog.Error("YAYIN SURDURULEMEDI",
+                sebep + " - operator gerekli: SAHNEYİ VER / SAHNEYİ OKU / VER");
         }
 
         /// <summary>
@@ -1057,6 +1213,7 @@ namespace HT_SECIM_C_EKRAN
             }
 
             motor.Ver();
+            operatorGerekli = false;
             DurumuTazele();
         }
 
@@ -1080,8 +1237,12 @@ namespace HT_SECIM_C_EKRAN
 
             bool yayinda = motor.Yayinda;
 
-            lbl_onair.Text      = yayinda ? "EKRANDA" : "EKRANDA DEĞİL";
-            lbl_onair.BackColor = yayinda ? Tema.Kirmizi : Tema.Notr;
+            if (yayinda) operatorGerekli = false;
+
+            lbl_onair.Text      = yayinda ? "EKRANDA"
+                                : operatorGerekli ? "DURDU — OPERATÖR GEREKLİ"
+                                : "EKRANDA DEĞİL";
+            lbl_onair.BackColor = (yayinda || operatorGerekli) ? Tema.Kirmizi : Tema.Notr;
 
             // Akis: BAĞLAN -> SAHNEYİ VER -> SAHNEYİ OKU -> HAZIRLA / VER
             btn_sahneVer.Enabled = bagli;

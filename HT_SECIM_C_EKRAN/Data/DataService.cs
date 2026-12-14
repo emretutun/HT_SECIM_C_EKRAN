@@ -348,17 +348,55 @@ namespace HT_SECIM_C_EKRAN.Data
             return null;
         }
 
-        /// <summary> Bir ittifaka bagli partiler. </summary>
-        public static List<Parti> IttifakPartileri(string ittifak)
+        /// <summary>
+        /// Bir ittifaka bagli partiler. secimKod verilirse o secimin kendi
+        /// uyeligi (2018 Millet'te Saadet var); verilmezse genel uyelik.
+        /// </summary>
+        public static List<Parti> IttifakPartileri(string ittifak, string secimKod = null)
         {
             List<Parti> liste = new List<Parti>();
 
             if (string.IsNullOrEmpty(ittifak)) return liste;
 
+            Secim secim = SecimBul(secimKod);
+
+            if (secim != null && secim.IttifakUyeleri != null)
+            {
+                foreach (KeyValuePair<string, string> kv in secim.IttifakUyeleri)
+                {
+                    if (kv.Value != ittifak) continue;
+
+                    Parti p = PartiBul(kv.Key);
+                    if (p != null) liste.Add(p);
+                }
+
+                return liste;
+            }
+
             foreach (Parti p in Veri.Partiler)
                 if (p.Ittifak == ittifak) liste.Add(p);
 
             return liste;
+        }
+
+        /// <summary>
+        /// Partinin O SECIMDEKI ittifaki. Secimin kendi uyeligi varsa ondan
+        /// (orada yoksa ittifaksiz, "" doner); yoksa partinin genel ittifaki.
+        /// </summary>
+        public static string PartininIttifaki(string secimKod, string partiKod)
+        {
+            if (string.IsNullOrEmpty(partiKod)) return "";
+
+            Secim secim = SecimBul(secimKod);
+
+            if (secim != null && secim.IttifakUyeleri != null)
+            {
+                string it;
+                return secim.IttifakUyeleri.TryGetValue(partiKod, out it) ? it : "";
+            }
+
+            Parti parti = PartiBul(partiKod);
+            return (parti == null || parti.Ittifak == null) ? "" : parti.Ittifak;
         }
 
         /// <summary>
@@ -389,10 +427,7 @@ namespace HT_SECIM_C_EKRAN.Data
             int toplam = 0;
 
             foreach (Oy oy in sonuc.Oylar)
-            {
-                Parti parti = PartiBul(oy.Kod);
-                if (parti != null && parti.Ittifak == ittifak) toplam += oy.Vekil;
-            }
+                if (IttifakiniBul(secimKod, oy.Kod) == ittifak) toplam += oy.Vekil;
 
             return toplam;
         }
@@ -440,8 +475,7 @@ namespace HT_SECIM_C_EKRAN.Data
                 if (aday != null) return aday.Ittifak;
             }
 
-            Parti parti = PartiBul(kod);
-            return parti == null ? "" : parti.Ittifak;
+            return PartininIttifaki(secimKod, kod);
         }
 
         #endregion

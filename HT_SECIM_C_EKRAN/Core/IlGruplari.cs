@@ -117,6 +117,17 @@ namespace HT_SECIM_C_EKRAN.Core
         }
 
         /// <summary>
+        /// Il adlarini veriden yeniden alir. Veri yokken kurulan listede
+        /// plaka numaralari gorunuyordu. Yayin durumu ve kotalar korunur.
+        /// </summary>
+        public static void AdlariTazele()
+        {
+            foreach (IlGrubu grup in gruplar)
+                foreach (IlSatiri satir in grup.Iller)
+                    satir.Ad = IlAdi(satir.Plaka);
+        }
+
+        /// <summary>
         /// Plaka 0 veride "TÜRKİYE" olarak geciyor; ekranda ve listede
         /// "TÜRKİYE GENELİ" yazmasi daha anlasilir.
         /// </summary>
