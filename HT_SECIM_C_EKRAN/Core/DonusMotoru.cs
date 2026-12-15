@@ -318,15 +318,15 @@ namespace HT_SECIM_C_EKRAN.Core
 
             IlSabit = false;
 
-            if (il.Yayin)
+            if (il.Yayin && grup.Kota > 0)
             {
                 IlIlerlet();
             }
             else
             {
-                // Secilen il yayin listesinde isaretli degil. Operator onu
-                // ACIKCA sectigi icin yine de gosterilir; donus sonra
-                // listedeki siradaki isaretli ilden surer.
+                // Secilen il donuste degil: isaretsiz ya da grubunun kotasi 0
+                // (donus o grubu atlar). Operator onu ACIKCA sectigi icin
+                // yine de gosterilir; donus sonra siradaki ilden surer.
                 Baglam.Plaka = il.Plaka;
                 grup.Imlec++;
             }
