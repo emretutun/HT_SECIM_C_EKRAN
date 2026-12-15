@@ -61,6 +61,13 @@ durur ve log'a yazar.
 
 Bu sayılar sahne ağacından ölçüldü, tahmin değil.
 
+**DİĞER satırı** (`UST_DIGER = 1`): parti sayfalarının son satırı, ekrana
+sığmayan bütün partileri toplar; oranı gösterilenlerin 100'e tamamlayanıdır.
+Üst şeritte ikinci dilim her zaman son sayfa sayılır: kalem sayısı satırlardan
+fazlaysa (ör. 14 kalem, 12 satır) fazlası kaybolmaz, DİĞER'e girer. Verideki
+toplu `DIGER` kalemi ayrı satır olmaz, bu satıra katılır; ekranda iki DİĞER
+satırı çıkmaz.
+
 UST_3'ün 3. ve 4. sayfaları yalnızca vekil sayısı gösterir; sahnede bu
 sayfalarda `ORAN1` / `ORAN2` container'ı yoktur. Uygulama oraya oran
 göndermez (göndermek Viz'de `invalid container name` hatası üretiyordu).

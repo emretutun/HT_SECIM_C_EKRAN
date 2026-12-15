@@ -27,6 +27,9 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
         private readonly int atla;
         private readonly bool vekilGoster;
 
+        /// <summary> Verideki toplu kalemin kodu (kucuk partilerin toplami). </summary>
+        private const string DIGER_KOD = "DIGER";
+
         /// <param name="duzen">3 veya 4</param>
         /// <param name="sayfa">duzenin kacinci sayfasi</param>
         /// <param name="satirSayisi">o duzendeki satir sayisi (UST_3: 6, UST_4: 5)</param>
@@ -64,6 +67,12 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
         public override bool Hazirla(CEkranBaglam baglam, SahneSurucu surucu, List<string> komutlar)
         {
             List<Oy> oylar = DataService.SiraliOylar(baglam.SecimMV, baglam.Plaka);
+
+            // Veride de "DIGER" adli toplu bir kalem var (kucuk partilerin
+            // toplami). Son satir kalanlari topluyorsa o kalem ayri satir
+            // olmaz, kalana katilir; yoksa ekranda iki "DİĞER" satiri cikardi.
+            if (CEkranSecenekleri.UstDigerSatiri)
+                oylar.RemoveAll(delegate(Oy o) { return o.Kod == DIGER_KOD; });
 
             // Bu dilimde hic parti yoksa sayfanin acilmasinin anlami yok.
             if (oylar.Count <= atla) return false;
@@ -173,7 +182,14 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
         {
             if (!CEkranSecenekleri.UstIkinciSayfa) return true;
 
-            return toplamParti <= atla + satirSayisi;
+            // Ikinci dilim duzenin SON sayfasidir, kac parti olursa olsun:
+            // sigmayanlar burada "DİĞER"e toplanmazsa hic gosterilmez ve
+            // ekrandaki oranlar %100'e tamamlanmaz (14 kalemli bir ilde
+            // 13. ve 14. kayboluyordu).
+            if (atla > 0) return true;
+
+            // Ilk dilim, ancak ikinci sayfa hic acilmayacaksa son sayfadir.
+            return toplamParti <= satirSayisi;
         }
 
         /// <summary>

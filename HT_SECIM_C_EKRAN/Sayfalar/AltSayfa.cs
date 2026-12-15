@@ -134,6 +134,12 @@ namespace HT_SECIM_C_EKRAN.Sayfalar
             AltAdaylarSayfasi.AssKutulari(komutlar, SAYFA);
 
             bool digerVar = CEkranSecenekleri.UstDigerSatiri;
+
+            // Verideki toplu "DIGER" kalemi ayri satir olmaz, son satirdaki
+            // kalana katilir; yoksa ekranda iki "DİĞER" satiri cikabilirdi.
+            if (digerVar)
+                oylar.RemoveAll(delegate(Oy o) { return o.Kod == "DIGER"; });
+
             int  partiSatiri = digerVar ? SATIR - 1 : SATIR;
             int  gosterilen = 0;
 
