@@ -110,6 +110,7 @@ namespace HT_SECIM_C_EKRAN.Core
                 surucu.Gonder(new List<string> { SahneSurucu.YolActiveKomutu(kokYolu, true) });
 
             sira = -1;
+            VeriBekliyor = false;
             zamanlayici.Start();
 
             CLog.Log("SERIT BASLADI", ad + " / " + sayfalar.Count + " sayfa");
@@ -128,6 +129,7 @@ namespace HT_SECIM_C_EKRAN.Core
             if (!Donuyor) return;
 
             zamanlayici.Stop();
+            VeriBekliyor = false;
 
             if (CEkranSecenekleri.ActiveYonet && kokYolu != null)
                 surucu.Gonder(new List<string> { SahneSurucu.YolActiveKomutu(kokYolu, false) });
@@ -239,9 +241,60 @@ namespace HT_SECIM_C_EKRAN.Core
                 if (SayfayiVer(sayfalar[sira])) return;
             }
 
-            // Buraya dusmek "hicbir sayfada veri yok" demektir.
+            // Buraya dusmek "hicbir sayfada veri yok" demektir (gece basinda
+            // CB sonuclari gelmis, MV henuz gelmemis gibi).
+            //
+            // Serit DURDURULMUYOR: durdurulursa veri geldiginde kimse yeniden
+            // baslatmaz, ustelik son sayfasi ekranda donmus kalir ve AL da
+            // ona ulasmaz. Bunun yerine serit ekrandan cekilir ve kisa
+            // araliklarla yeniden bakar; veri gelince kendiliginden doner.
+            VeriBekle();
+        }
+
+        /// <summary> Veri beklerken kac saniyede bir yeniden bakilacak. </summary>
+        private const int BEKLEME_SANIYE = 5;
+
+        /// <summary>
+        /// Serit donuyor ama gosterecek verisi yok: ekrandan cekildi,
+        /// veri gelmesini bekliyor.
+        /// </summary>
+        public bool VeriBekliyor { get; private set; }
+
+        private void VeriBekle()
+        {
+            zamanlayici.Interval = BEKLEME_SANIYE * 1000;
+
+            if (VeriBekliyor) return;   // zaten bekliyor; her denemede yeniden yazma
+
+            VeriBekliyor = true;
+
+            if (CEkranSecenekleri.ActiveYonet && kokYolu != null)
+                surucu.Gonder(new List<string> { SahneSurucu.YolActiveKomutu(kokYolu, false) });
+
+            // Veri gelince serit ekrana yeniden ucarak gelmeli.
+            acikDuzen = null;
+            oynatilanGiris = null;
+
+            CLog.Error("SERIT VERI BEKLIYOR", ad + " - hicbir sayfada gosterilecek veri yok, " +
+                       BEKLEME_SANIYE + " sn'de bir yeniden bakilacak");
+
+            if (OnSayfaDegisti != null) OnSayfaDegisti(this, null);
+        }
+
+        /// <summary>
+        /// Sayfa listesinin BASINA doner ve ilk sayfayi hemen verir.
+        /// Il degistiginde seritlerin yeni ili birlikte, ilk sayfadan
+        /// gostermesi icin. Tur olayi tetiklenmez.
+        /// </summary>
+        public void Bastan()
+        {
+            if (!Donuyor) return;
+
             zamanlayici.Stop();
-            CLog.Error("SERIT DURDURULDU", ad + " - hicbir sayfada gosterilecek veri yok");
+            sira = -1;
+            SonrakiSayfa();
+
+            if (sayfalar.Count > 0) zamanlayici.Start();
         }
 
         /// <summary>
@@ -262,6 +315,10 @@ namespace HT_SECIM_C_EKRAN.Core
                 return false;
             }
 
+            // Veri beklerken serit ekrandan cekilmisti; geri aciliyor.
+            if (VeriBekliyor && CEkranSecenekleri.ActiveYonet && kokYolu != null)
+                komutlar.Insert(0, SahneSurucu.YolActiveKomutu(kokYolu, true));
+
             DuzeniSec(sayfa, komutlar);
             GirisiOynat(sayfa, komutlar);
 
@@ -279,6 +336,12 @@ namespace HT_SECIM_C_EKRAN.Core
             if (sayfa.GirisDirectorYolu != null) oynatilanGiris = sayfa.GirisDirectorYolu;
 
             SureyiKur(sayfa);
+
+            if (VeriBekliyor)
+            {
+                VeriBekliyor = false;
+                CLog.Log("SERIT VERI GELDI", ad + " - yeniden donuyor");
+            }
 
             CLog.Log("SAYFA", ad + " -> " + sayfa.Ad + " / " + DonusMotoru.Baglam.IlAdi);
 

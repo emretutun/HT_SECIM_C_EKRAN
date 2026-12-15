@@ -1270,6 +1270,10 @@ namespace HT_SECIM_C_EKRAN
             if (!serit.Donuyor || serit.Sayfa == null)
                 return serit.Ad.PadRight(5) + "—";
 
+            // Serit donuyor ama gosterecek verisi yok: ekrandan cekildi.
+            if (serit.VeriBekliyor)
+                return serit.Ad.PadRight(5) + "VERİ YOK — bekliyor";
+
             string il = (serit.Ad == "SOL") ? "TÜRKİYE" : DonusMotoru.Baglam.IlAdi;
 
             return serit.Ad.PadRight(5) +

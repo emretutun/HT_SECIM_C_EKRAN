@@ -38,9 +38,10 @@ namespace HT_SECIM_C_EKRAN.Core
             ust = new Serit("ÜST", CEkranYollari.UST, surucu);
             sol = new Serit("SOL", CEkranYollari.SOL, surucu);
 
-            // Il imleci yalnizca ALT'a bagli: uc serit de ilerletseydi il
-            // saniyede bir degisir, izleyici hicbirini okuyamazdi.
-            alt.OnTurTamamlandi += delegate { IlIlerlet(); };
+            // ALT ve UST ayni ili gosterir; il, IKISI DE turunu bitirince
+            // ilerler (SOL hep Turkiye geneli, karismaz). Asagida TurBitti.
+            alt.OnTurTamamlandi += TurBitti;
+            ust.OnTurTamamlandi += TurBitti;
 
             foreach (Serit s in Seritler)
                 s.OnSayfaDegisti += delegate(Serit serit, CEkranSayfasi sayfa)
@@ -352,9 +353,54 @@ namespace HT_SECIM_C_EKRAN.Core
             CLog.Log("İL DÖNÜŞÜ", "devam ediyor");
         }
 
+        private bool altTurBitti;
+        private bool ustTurBitti;
+
+        /// <summary>
+        /// ALT ya da UST sayfa listesinin sonuna geldi.
+        ///
+        /// Iki seridin tur sureleri farkli (sayfa sayisi ve sureleri ayri).
+        /// Il yalnizca ALT'a bagliyken ALT yeni ile gecince UST birkac saniye
+        /// eski ili gostermeye devam ediyor, sonra yeni ilin siralamasina
+        /// ORTASINDAN giriyordu.
+        ///
+        /// Simdi il, donen iki serit de turunu bitirince ilerliyor. Erken
+        /// biten serit ayni ilde sayfalarini bastan gosterir; il degistigi
+        /// anda digeri de ilk sayfasina alinir. Boylece iki serit yeni ile
+        /// birlikte ve ilk sayfadan girer.
+        ///
+        /// Donmeyen (kapali) serit beklenmez. Veri bekleyen serit her
+        /// denemesinde tur bitirmis sayilir, digerini tutmaz.
+        /// </summary>
+        private void TurBitti(Serit biten)
+        {
+            if (biten == alt) altTurBitti = true;
+            else              ustTurBitti = true;
+
+            if (alt.Donuyor && !altTurBitti) return;
+            if (ust.Donuyor && !ustTurBitti) return;
+
+            altTurBitti = false;
+            ustTurBitti = false;
+
+            int onceki = Baglam.Plaka;
+
+            IlIlerlet();
+
+            // Il degismediyse (sabitlenmis, listede tek il) digerine dokunma:
+            // kendi turunu surdursun.
+            if (Baglam.Plaka == onceki) return;
+
+            // Biten serit zaten ilk sayfasini vermek uzere; digeri de basa alinir.
+            Serit diger = (biten == alt) ? ust : alt;
+            if (diger.Donuyor) diger.Bastan();
+        }
+
         private void IlBasa()
         {
             IlSabit = false;
+            altTurBitti = false;
+            ustTurBitti = false;
 
             int plaka = IlGruplari.Sonraki();
             Baglam.Plaka = plaka < 0 ? 0 : plaka;

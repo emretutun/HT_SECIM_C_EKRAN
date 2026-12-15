@@ -46,6 +46,20 @@ etmeye çalışmaktan çok daha az hataya açıktır.
 "partiler 7-12" sayfası hiç açılmaz. Bir şeridin bütün sayfaları boşsa şerit
 durur ve log'a yazar.
 
+**Bir şeridin hiçbir sayfasında veri yoksa şerit durdurulmaz, bekler.** Gece
+başında CB sonuçları gelmiş, MV henüz gelmemişken ÜST şeridin durumu budur.
+Şerit ekrandan çekilir, 5 saniyede bir yeniden bakar ve veri gelince
+kendiliğinden döner; operatörün VER'e basması gerekmez. Panelde o şeridin
+satırında **VERİ YOK — bekliyor** yazar, log'a `SERIT VERI BEKLIYOR` /
+`SERIT VERI GELDI` düşer. Bekleyen şerit AL ile normal biçimde kapanır.
+
+**İl, ALT ve ÜST birlikte değişir.** İki şeridin tur süreleri farklıdır; il,
+dönen iki şerit de turunu bitirince ilerler. Erken biten şerit aynı ilde
+sayfalarını baştan gösterir; il değiştiği anda diğeri de ilk sayfasına alınır.
+Böylece bir şerit Ankara'yı gösterirken diğeri İstanbul'da kalmaz ve yeni ilin
+sıralaması ortasından başlamaz. Bir ilin ekranda kalma süresi uzun olan turun
+süresidir. Kapalı şerit beklenmez.
+
 ### Şeritler ve sayfalar
 
 | Şerit | Düzen | Sayfa × satır | İçerik |
