@@ -64,9 +64,9 @@ baştan sayılır. ATLA yalnızca bir sonraki sayfaya geçer; en fazla bir il il
 
 **İl listesinde tek tık yalnızca seçer, işareti değiştirmez.** İşaret (ilin
 dönüşe girip girmediği) seçili satıra ikinci tıkla ya da boşluk tuşuyla değişir.
-Aynı anda yalnızca bir grupta seçili il olur. İşaretli olmayan bir il seçilip
-SEÇİLENDEN DEVAM ET denirse o il yine de gösterilir, dönüş sonra sıradaki
-işaretli ilden sürer.
+Aynı anda yalnızca bir grupta seçili il olur. İşaretli olmayan ya da kotası 0
+olan gruptaki bir il seçilip SEÇİLENDEN DEVAM ET denirse o il yine de
+gösterilir, dönüş sonra sıradaki işaretli ilden sürer.
 
 ### Şeritler ve sayfalar
 
@@ -311,7 +311,8 @@ takılmaz.
 ### Besleme uyarısı
 
 API sürüm cevabında besleme servisinin durumunu da gönderir (karantinadaki
-iller, uzun süredir güncellenemeyen seçimler). Sorun varsa veri göstergesi
+iller, API'nin beklettiği iller, uzun süredir güncellenemeyen seçimler, sessiz
+kalan ya da hiç ses vermeyen besleme). Sorun varsa veri göstergesi
 **BESLEME UYARISI (n) — tıkla** olur; tıklanınca tam liste açılır. Uyarılar
 `error` loguna da yazılır. Sahneye hiçbir şey yazılmaz; yayın son sağlam
 veriyle devam eder.
@@ -392,3 +393,19 @@ Form1.cs / Form1.Designer.cs     arayüz
 - [ ] HAZIRLA → ekranda doğru değerler → VER
 - [ ] Bir tam tur izlenmiş: ittifak sayfasına geçiş, uzun il adı (K.MARAŞ),
       parti renkleri, açılan sandık ondalığı
+
+### Provada denenecekler
+
+Aşağıdakiler kodda var ama gerçek Viz Engine üzerinde henüz denenmedi:
+
+- [ ] Gece başı: CB verisi var, MV yok — ÜST şerit **VERİ YOK — bekliyor**
+      diyor ve ekrandan çekiliyor; MV gelince kendiliğinden dönüyor
+- [ ] İl geçişi: ALT ve ÜST yeni ile aynı anda ve ilk sayfadan giriyor
+- [ ] 12'den fazla kalemi olan ilde ikinci sayfanın son satırı DİĞER ve
+      oranlar 100'e tamamlanıyor; ekranda iki DİĞER satırı yok
+- [ ] ATLA en fazla bir il ilerletiyor
+- [ ] Listeden il seçip SEÇİLENDEN DEVAM ET / SEÇİLENE GİT: iki şerit de o
+      ile ilk sayfadan giriyor
+- [ ] Viz Engine kapatılıp açılıyor: **DURDU — OPERATÖR GEREKLİ**
+- [ ] Ağ kablosu çekilip takılıyor: yayın kendiliğinden sürüyor
+- [ ] 24–48 saat kesintisiz dönüş
