@@ -58,7 +58,9 @@ dönen iki şerit de turunu bitirince ilerler. Erken biten şerit aynı ilde
 sayfalarını baştan gösterir; il değiştiği anda diğeri de ilk sayfasına alınır.
 Böylece bir şerit Ankara'yı gösterirken diğeri İstanbul'da kalmaz ve yeni ilin
 sıralaması ortasından başlamaz. Bir ilin ekranda kalma süresi uzun olan turun
-süresidir. Kapalı şerit beklenmez.
+süresidir. Kapalı şerit beklenmez. Operatör ili elle değiştirdiğinde (SEÇİLENDEN
+DEVAM ET, SEÇİLENE GİT) iki şerit de seçilen ile ilk sayfadan girer ve tur
+baştan sayılır. ATLA yalnızca bir sonraki sayfaya geçer; en fazla bir il ilerletir.
 
 ### Şeritler ve sayfalar
 

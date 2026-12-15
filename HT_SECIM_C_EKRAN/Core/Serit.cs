@@ -55,7 +55,15 @@ namespace HT_SECIM_C_EKRAN.Core
 
         public string Ad { get { return ad; } }
 
-        public bool Donuyor { get { return zamanlayici.Enabled; } }
+        /// <summary>
+        /// Serit yayinda mi. Zamanlayicinin durumuna BAKILMIYOR: Atla, Tazele
+        /// ve Bastan sayfa verirken zamanlayiciyi bir an durduruyor; o sirada
+        /// "serit kapali" gorunseydi il donusu bu seridi beklemeyi birakir ve
+        /// tek dugmeyle birden fazla il atlanirdi.
+        /// </summary>
+        public bool Donuyor { get { return calisiyor; } }
+
+        private bool calisiyor;
 
         /// <summary> Sayfa listesi. Motor kurulusta dolduruyor. </summary>
         public List<CEkranSayfasi> Sayfalar { get { return sayfalar; } }
@@ -111,6 +119,7 @@ namespace HT_SECIM_C_EKRAN.Core
 
             sira = -1;
             VeriBekliyor = false;
+            calisiyor = true;
             zamanlayici.Start();
 
             CLog.Log("SERIT BASLADI", ad + " / " + sayfalar.Count + " sayfa");
@@ -129,6 +138,7 @@ namespace HT_SECIM_C_EKRAN.Core
             if (!Donuyor) return;
 
             zamanlayici.Stop();
+            calisiyor = false;
             VeriBekliyor = false;
 
             if (CEkranSecenekleri.ActiveYonet && kokYolu != null)
@@ -183,7 +193,8 @@ namespace HT_SECIM_C_EKRAN.Core
             // kalan sureyi devraliyor ve bir anda geciyor.
             zamanlayici.Stop();
             SonrakiSayfa();
-            zamanlayici.Start();
+
+            if (calisiyor) zamanlayici.Start();
         }
 
         /// <summary>
@@ -205,7 +216,7 @@ namespace HT_SECIM_C_EKRAN.Core
 
             if (!SayfayiVer(Sayfa)) SonrakiSayfa();
 
-            zamanlayici.Start();
+            if (calisiyor) zamanlayici.Start();
         }
 
         /// <summary>
@@ -222,6 +233,7 @@ namespace HT_SECIM_C_EKRAN.Core
             if (sayfalar.Count == 0)
             {
                 zamanlayici.Stop();
+                calisiyor = false;
                 CLog.Log("SERIT DURDU", ad + " - sayfa listesi bosaldi");
                 return;
             }
@@ -294,7 +306,7 @@ namespace HT_SECIM_C_EKRAN.Core
             sira = -1;
             SonrakiSayfa();
 
-            if (sayfalar.Count > 0) zamanlayici.Start();
+            if (calisiyor) zamanlayici.Start();
         }
 
         /// <summary>

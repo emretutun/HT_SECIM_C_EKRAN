@@ -321,8 +321,7 @@ namespace HT_SECIM_C_EKRAN.Core
 
             CLog.Log("İLDEN DEVAM", Baglam.IlAdi);
 
-            alt.Tazele();
-            ust.Tazele();
+            IleBastanGir();
         }
 
         /// <summary>
@@ -340,8 +339,7 @@ namespace HT_SECIM_C_EKRAN.Core
 
             CLog.Log("İL SABİTLENDİ", Baglam.IlAdi);
 
-            alt.Tazele();
-            ust.Tazele();
+            IleBastanGir();
         }
 
         /// <summary> "DEVAM ET": sabitleme kalkar, il yeniden donmeye baslar. </summary>
@@ -355,6 +353,33 @@ namespace HT_SECIM_C_EKRAN.Core
 
         private bool altTurBitti;
         private bool ustTurBitti;
+
+        /// <summary> Elle il degistirilirken tur olaylari il ilerletmesin. </summary>
+        private bool elleGecis;
+
+        /// <summary>
+        /// Operator ili elle degistirdi: iki serit de yeni ile ILK sayfadan
+        /// girer ve onceki ilin tur bilgisi silinir. Yoksa secilen il, eski
+        /// ilden kalan "tur bitti" isareti yuzunden butun sayfalari
+        /// gosterilmeden gecilebilirdi.
+        /// </summary>
+        private void IleBastanGir()
+        {
+            elleGecis = true;
+
+            try
+            {
+                alt.Bastan();
+                ust.Bastan();
+            }
+            finally
+            {
+                elleGecis = false;
+            }
+
+            altTurBitti = false;
+            ustTurBitti = false;
+        }
 
         /// <summary>
         /// ALT ya da UST sayfa listesinin sonuna geldi.
@@ -374,6 +399,10 @@ namespace HT_SECIM_C_EKRAN.Core
         /// </summary>
         private void TurBitti(Serit biten)
         {
+            // Operatorun sectigi ile giriliyor; sayfa ararken basa donmek
+            // ili ilerletmemeli.
+            if (elleGecis) return;
+
             if (biten == alt) altTurBitti = true;
             else              ustTurBitti = true;
 
