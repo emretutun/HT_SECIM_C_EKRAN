@@ -47,6 +47,7 @@ namespace HT_SECIM_C_EKRAN
 
             sahne = new SahneSurucu(engine);
             motor = new DonusMotoru(sahne);
+            OperatorPaneliniKur();
         }
 
         #region Form olaylari
@@ -437,8 +438,9 @@ namespace HT_SECIM_C_EKRAN
         /// </summary>
         private void IlKutulariniKur()
         {
-            pnl_iller.Controls.Clear();
+            while (pnl_iller.Controls.Count > 0) pnl_iller.Controls[0].Dispose();
             ilKutulari.Clear();
+            SecimiGoster();
 
             List<IlGrubu> gruplar = IlGruplari.Gruplar;
             if (gruplar.Count == 0) return;
@@ -448,7 +450,10 @@ namespace HT_SECIM_C_EKRAN
             // grup sayisi "iller" dosyasina gore degisiyor ve pencere
             // yeniden boyutlandiginda sutunlarin da buyumesi gerekiyor.
             TableLayoutPanel tablo = new TableLayoutPanel();
+            pnl_iller.AutoScroll = true;
+            pnl_iller.AutoScrollMinSize = new Size(gruplar.Count * 148 + pnl_iller.Padding.Horizontal, 0);
             tablo.Dock = DockStyle.Fill;
+
             tablo.ColumnCount = gruplar.Count;
             tablo.RowCount = 1;
 
@@ -488,7 +493,7 @@ namespace HT_SECIM_C_EKRAN
             // Isaret, secili satira ikinci tikla ya da bosluk tusuyla degisir.
             liste.CheckOnClick = false;
             liste.Dock = DockStyle.Fill;
-            liste.Font = new Font("Segoe UI", 9F);
+            liste.Font = new Font("Segoe UI", 10F);
             liste.IntegralHeight = false;
             liste.Tag = grup;
             liste.ItemCheck += IlKutusu_ItemCheck;
@@ -515,17 +520,17 @@ namespace HT_SECIM_C_EKRAN
             serit.Height = 28;
 
             Label lbl = new Label();
-            lbl.Text = "arka arkaya";
+            lbl.Text = "Peş peşe";
             lbl.Font = new Font("Segoe UI", 8.25F);
             lbl.Location = new Point(2, 6);
-            lbl.Size = new Size(76, 16);
+            lbl.Size = new Size(64, 16);
 
             NumericUpDown kota = new NumericUpDown();
             kota.Minimum = 0;
             kota.Maximum = 81;
             kota.Value = Math.Min(81, Math.Max(0, grup.Kota));
             kota.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            kota.Location = new Point(82, 2);
+            kota.Location = new Point(66, 2);
             kota.Size = new Size(54, 23);
             kota.Tag = grup;
             kota.ValueChanged += Kota_Degisti;
@@ -540,14 +545,14 @@ namespace HT_SECIM_C_EKRAN
         {
             TableLayoutPanel serit = new TableLayoutPanel();
             serit.Dock = DockStyle.Bottom;
-            serit.Height = 28;
+            serit.Height = 36;
             serit.ColumnCount = 2;
             serit.RowCount = 1;
             serit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
             serit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
 
-            serit.Controls.Add(YardimciDugme("Tümünü SEÇ", grup, true));
-            serit.Controls.Add(YardimciDugme("Tümünü BIRAK", grup, false));
+            serit.Controls.Add(YardimciDugme("Tümü", grup, true));
+            serit.Controls.Add(YardimciDugme("Temizle", grup, false));
 
             return serit;
         }
@@ -611,7 +616,7 @@ namespace HT_SECIM_C_EKRAN
             if (secimTemizleniyor) return;
 
             CheckedListBox secilen = sender as CheckedListBox;
-            if (secilen == null || secilen.SelectedIndex < 0) return;
+            if (secilen == null || secilen.SelectedIndex < 0) { SecimiGoster(); return; }
 
             secimTemizleniyor = true;
 
@@ -623,6 +628,7 @@ namespace HT_SECIM_C_EKRAN
             finally
             {
                 secimTemizleniyor = false;
+                SecimiGoster();
             }
         }
 
@@ -1262,7 +1268,7 @@ namespace HT_SECIM_C_EKRAN
             bool bagli = engine.isConnected;
 
             btn_baglan.Text     = bagli ? "BAĞLANTIYI KES" : "BAĞLAN";
-            lbl_durum.Text      = bagli ? "BAĞLI" : "BAĞLI DEĞİL";
+            lbl_durum.Text      = bagli ? "VIZ BAĞLI" : "VIZ BAĞLI DEĞİL";
             lbl_durum.BackColor = bagli ? Tema.Yesil : Tema.Kirmizi;
             cmb_engine.Enabled  = !bagli;
 
@@ -1270,10 +1276,15 @@ namespace HT_SECIM_C_EKRAN
 
             if (yayinda) operatorGerekli = false;
 
-            lbl_onair.Text      = yayinda ? "EKRANDA"
-                                : operatorGerekli ? "DURDU — OPERATÖR GEREKLİ"
-                                : "EKRANDA DEĞİL";
-            lbl_onair.BackColor = (yayinda || operatorGerekli) ? Tema.Kirmizi : Tema.Notr;
+            bool ilAktif = (motor.Alt.Donuyor && !motor.Alt.VeriBekliyor) ||
+                           (motor.Ust.Donuyor && !motor.Ust.VeriBekliyor);
+            bool bekliyor = yayinda && !ilAktif && (!motor.Sol.Donuyor || motor.Sol.VeriBekliyor);
+            lbl_onair.Text = operatorGerekli ? "DURDU — OPERATÖR GEREKLİ"
+                : !yayinda ? "EKRANDA DEĞİL"
+                : bekliyor ? "VERİ BEKLENİYOR"
+                : "EKRANDA    " + (ilAktif ? DonusMotoru.Baglam.IlAdi : "TÜRKİYE");
+            lbl_onair.BackColor = bekliyor ? Tema.Sari : (yayinda || operatorGerekli) ? Tema.Kirmizi : Tema.Notr;
+            lbl_onair.ForeColor = bekliyor ? Tema.Metin : Color.White;
 
             // Akis: BAĞLAN -> SAHNEYİ VER -> SAHNEYİ OKU -> HAZIRLA / VER
             btn_sahneVer.Enabled = bagli;
@@ -1289,7 +1300,12 @@ namespace HT_SECIM_C_EKRAN
             lbl_ustDurum.Text = SeritYazisi(motor.Ust);
             lbl_solDurum.Text = SeritYazisi(motor.Sol);
 
+            btn_ustAtla.Enabled = motor.Ust.Donuyor;
+            btn_altAtla.Enabled = motor.Alt.Donuyor;
+            btn_solAtla.Enabled = motor.Sol.Donuyor;
             btn_devam.Enabled = motor.IlSabit;
+            akisDurumu.Text = motor.IlSabit ? "İL SABİT" : "OTOMATİK DÖNÜŞ";
+            akisDurumu.ForeColor = motor.IlSabit ? Tema.Kirmizi : Tema.Baslik;
         }
 
         /// <summary>
@@ -1298,19 +1314,16 @@ namespace HT_SECIM_C_EKRAN
         /// </summary>
         private static string SeritYazisi(Serit serit)
         {
-            if (!serit.Donuyor || serit.Sayfa == null)
-                return serit.Ad.PadRight(5) + "—";
+            if (!serit.Donuyor)
+                return serit.Ad + "    ·    Kapalı";
 
             // Serit donuyor ama gosterecek verisi yok: ekrandan cekildi.
-            if (serit.VeriBekliyor)
-                return serit.Ad.PadRight(5) + "VERİ YOK — bekliyor";
+            if (serit.VeriBekliyor || serit.Sayfa == null)
+                return serit.Ad + "    ·    Veri bekleniyor";
 
             string il = (serit.Ad == "SOL") ? "TÜRKİYE" : DonusMotoru.Baglam.IlAdi;
 
-            return serit.Ad.PadRight(5) +
-                   serit.Sayfa.Ad.PadRight(16) +
-                   il.PadRight(14) +
-                   serit.Sure + "sn";
+            return serit.Ad + "    ·    " + il + "\n" + serit.Sayfa.Ad + "    /    " + serit.Sure + " sn";
         }
 
         #endregion

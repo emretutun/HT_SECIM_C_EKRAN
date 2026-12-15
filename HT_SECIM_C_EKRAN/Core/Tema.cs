@@ -8,10 +8,7 @@ namespace HT_SECIM_C_EKRAN.Core
     /// <summary>
     /// Arayuzun renkleri ve gorunumu tek yerde.
     ///
-    /// Yerlesim Designer'da kaliyor; bu sinif yalnizca boyuyor. Form
-    /// acilirken Uygula(this) butun kontrolleri gezip koyu temaya
-    /// ceviriyor. Calisma aninda olusturulan kontroller (il kutulari)
-    /// icin Uygula ayrica cagrilmali.
+    /// Tema forma ve çalışma anında eklenen il kutularına ayrı ayrı uygulanır.
     ///
     /// Durum renkleri (BAGLI / EKRANDA / API YOK ...) de buradan
     /// okunuyor ki ayni anlam her yerde ayni renkle gorunsun.
@@ -20,28 +17,28 @@ namespace HT_SECIM_C_EKRAN.Core
     {
         // ---------------------------------------------------- zemin
 
-        public static readonly Color Zemin      = Color.FromArgb(240, 243, 247);
+        public static readonly Color Zemin      = Color.FromArgb(237, 242, 248);
         public static readonly Color Kart       = Color.White;
-        public static readonly Color Yuzey      = Color.White;
+        public static readonly Color Yuzey      = Color.FromArgb(255, 255, 255);
         public static readonly Color YuzeyHover = Color.FromArgb(232, 240, 252);
-        public static readonly Color Kenar      = Color.FromArgb(208, 215, 225);
+        public static readonly Color Kenar      = Color.FromArgb(193, 207, 224);
         public static readonly Color DurumZemin = Color.FromArgb(243, 246, 250);
 
         // ---------------------------------------------------- metin
 
-        public static readonly Color Metin      = Color.FromArgb(31, 41, 55);
-        public static readonly Color SolukMetin = Color.FromArgb(100, 110, 125);
-        public static readonly Color Baslik     = Color.FromArgb(30, 90, 180);
+        public static readonly Color Metin      = Color.FromArgb(24, 42, 64);
+        public static readonly Color SolukMetin = Color.FromArgb(76, 96, 117);
+        public static readonly Color Baslik     = Color.FromArgb(0, 90, 134);
 
         // ---------------------------------------------------- durum
 
-        public static readonly Color Yesil   = Color.FromArgb(30, 150, 80);
-        public static readonly Color Kirmizi = Color.FromArgb(205, 50, 45);
-        public static readonly Color Sari    = Color.FromArgb(245, 190, 60);
-        public static readonly Color Notr    = Color.FromArgb(105, 115, 130);
+        public static readonly Color Yesil   = Color.FromArgb(0, 127, 88);
+        public static readonly Color Kirmizi = Color.FromArgb(192, 42, 64);
+        public static readonly Color Sari    = Color.FromArgb(255, 193, 57);
+        public static readonly Color Notr    = Color.FromArgb(62, 81, 104);
 
-        public static readonly Color LogZemin = Color.White;
-        public static readonly Color LogMetin = Color.FromArgb(55, 65, 81);
+        public static readonly Color LogZemin = Color.FromArgb(22, 38, 58);
+        public static readonly Color LogMetin = Color.FromArgb(208, 222, 240);
 
         /// <summary> Rengi verilmis dugmeler; pasif olunca soluklasiyorlar. </summary>
         private static readonly Dictionary<Button, Color> renkliDugmeler =
