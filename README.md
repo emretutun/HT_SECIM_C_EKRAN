@@ -62,6 +62,12 @@ süresidir. Kapalı şerit beklenmez. Operatör ili elle değiştirdiğinde (SE�
 DEVAM ET, SEÇİLENE GİT) iki şerit de seçilen ile ilk sayfadan girer ve tur
 baştan sayılır. ATLA yalnızca bir sonraki sayfaya geçer; en fazla bir il ilerletir.
 
+**İl listesinde tek tık yalnızca seçer, işareti değiştirmez.** İşaret (ilin
+dönüşe girip girmediği) seçili satıra ikinci tıkla ya da boşluk tuşuyla değişir.
+Aynı anda yalnızca bir grupta seçili il olur. İşaretli olmayan bir il seçilip
+SEÇİLENDEN DEVAM ET denirse o il yine de gösterilir, dönüş sonra sıradaki
+işaretli ilden sürer.
+
 ### Şeritler ve sayfalar
 
 | Şerit | Düzen | Sayfa × satır | İçerik |

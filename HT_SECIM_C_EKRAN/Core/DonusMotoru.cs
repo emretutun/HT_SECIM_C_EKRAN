@@ -317,7 +317,19 @@ namespace HT_SECIM_C_EKRAN.Core
             if (!IlGruplari.Konumlan(grup, il)) return;
 
             IlSabit = false;
-            IlIlerlet();
+
+            if (il.Yayin)
+            {
+                IlIlerlet();
+            }
+            else
+            {
+                // Secilen il yayin listesinde isaretli degil. Operator onu
+                // ACIKCA sectigi icin yine de gosterilir; donus sonra
+                // listedeki siradaki isaretli ilden surer.
+                Baglam.Plaka = il.Plaka;
+                grup.Imlec++;
+            }
 
             CLog.Log("İLDEN DEVAM", Baglam.IlAdi);
 

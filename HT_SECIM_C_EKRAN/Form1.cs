@@ -482,12 +482,17 @@ namespace HT_SECIM_C_EKRAN
             kutu.Padding = new Padding(6, 4, 6, 6);
 
             CheckedListBox liste = new CheckedListBox();
-            liste.CheckOnClick = true;
+            // Tek tik yalnizca SECER, isareti degistirmez. Onceden tek tik
+            // isareti de ceviriyordu: operator "bu ilden devam et" icin ile
+            // tiklayinca il yayindan cikiyor ve donus o ili atliyordu.
+            // Isaret, secili satira ikinci tikla ya da bosluk tusuyla degisir.
+            liste.CheckOnClick = false;
             liste.Dock = DockStyle.Fill;
             liste.Font = new Font("Segoe UI", 9F);
             liste.IntegralHeight = false;
             liste.Tag = grup;
             liste.ItemCheck += IlKutusu_ItemCheck;
+            liste.SelectedIndexChanged += IlKutusu_SecimDegisti;
 
             foreach (IlSatiri satir in grup.Iller)
                 liste.Items.Add(satir, satir.Yayin);
@@ -593,6 +598,32 @@ namespace HT_SECIM_C_EKRAN
             if (satir == null) return;
 
             satir.Yayin = (e.NewValue == CheckState.Checked);
+        }
+
+        private bool secimTemizleniyor;
+
+        /// <summary>
+        /// Ayni anda yalnizca BIR grupta secili il olur. Yoksa eski bir secim
+        /// baska grupta kalir ve "seçilenden devam" ilk buldugu grubu alirdi.
+        /// </summary>
+        private void IlKutusu_SecimDegisti(object sender, EventArgs e)
+        {
+            if (secimTemizleniyor) return;
+
+            CheckedListBox secilen = sender as CheckedListBox;
+            if (secilen == null || secilen.SelectedIndex < 0) return;
+
+            secimTemizleniyor = true;
+
+            try
+            {
+                foreach (CheckedListBox diger in ilKutulari.Values)
+                    if (diger != secilen) diger.ClearSelected();
+            }
+            finally
+            {
+                secimTemizleniyor = false;
+            }
         }
 
         /// <summary> Listede secili satir ve grubu. Hicbiri secili degilse false. </summary>
