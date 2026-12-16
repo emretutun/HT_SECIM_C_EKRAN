@@ -128,7 +128,9 @@ namespace HT_SECIM_C_EKRAN
 
             lbl_yasak.ForeColor = Tema.Kirmizi;
             lbl_onair.BackColor = Tema.Notr;
-            pnl_yayin.BackColor = Tema.Zemin;
+            Tema.RenkliDugme(btn_ilBul, Tema.Baslik, Color.White);
+            Tema.RenkliDugme(btn_secilendenDevam, Tema.Baslik, Color.White);
+            Tema.RenkliDugme(gunluk, pnl_yayin.BackColor, Color.White);
         }
 
         private void OlaylariBagla()
@@ -430,151 +432,49 @@ namespace HT_SECIM_C_EKRAN
         #region Il gruplari
 
         /// <summary>
-        /// Il grubu kutularini olusturur.
-        ///
-        /// Gruplar "iller" dosyasindan geldigi icin sayilari sabit degil;
-        /// kutular yan yana esit genislikte dagitiliyor. Designer'a sabit
-        /// dort kutu koymak dosyaya yeni grup eklenince ise yaramazdi.
+        /// İl grubu panellerini dosyadaki gruplarla eşleştirir.
         /// </summary>
         private void IlKutulariniKur()
         {
-            while (pnl_iller.Controls.Count > 0) pnl_iller.Controls[0].Dispose();
             ilKutulari.Clear();
             SecimiGoster();
-
             List<IlGrubu> gruplar = IlGruplari.Gruplar;
-            if (gruplar.Count == 0) return;
-
-            // Gruplar esit genislikte sutunlara dagitiliyor. Elle
-            // koordinat vermek yerine TableLayoutPanel kullaniliyor:
-            // grup sayisi "iller" dosyasina gore degisiyor ve pencere
-            // yeniden boyutlandiginda sutunlarin da buyumesi gerekiyor.
-            TableLayoutPanel tablo = new TableLayoutPanel();
-            pnl_iller.AutoScroll = true;
             pnl_iller.AutoScrollMinSize = new Size(gruplar.Count * 148 + pnl_iller.Padding.Horizontal, 0);
-            tablo.Dock = DockStyle.Fill;
-
-            tablo.ColumnCount = gruplar.Count;
-            tablo.RowCount = 1;
-
-            foreach (IlGrubu grup in gruplar)
+            ilTablosu.SuspendLayout();
+            try
             {
-                tablo.ColumnStyles.Add(
-                    new ColumnStyle(SizeType.Percent, 100f / gruplar.Count));
+                // Tasarımdaki dört sütunu kullan. Dosyadaki grup sayısı farklıysa tabloyu uyarla.
+                while (ilTablosu.Controls.Count > gruplar.Count)
+                    ilTablosu.Controls[ilTablosu.Controls.Count - 1].Dispose();
+                if (ilTablosu.ColumnCount != gruplar.Count)
+                {
+                    ilTablosu.ColumnCount = Math.Max(1, gruplar.Count);
+                    ilTablosu.ColumnStyles.Clear();
+                    for (int i = 0; i < ilTablosu.ColumnCount; i++)
+                        ilTablosu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / ilTablosu.ColumnCount));
+                }
 
-                tablo.Controls.Add(GrupKutusu(grup));
+                for (int i = 0; i < gruplar.Count; i++)
+                {
+                    var sutun = ilTablosu.GetControlFromPosition(i, 0) as IlGrubuPaneli;
+                    if (sutun == null)
+                    {
+                        sutun = new IlGrubuPaneli { Dock = DockStyle.Fill };
+                        ilTablosu.Controls.Add(sutun, i, 0);
+                        Tema.Uygula(sutun);
+                    }
+                    // İlk API paketi gelince aynı kontroller yeni il adlarıyla tekrar doldurulur.
+                    sutun.Liste.ItemCheck -= IlKutusu_ItemCheck;
+                    sutun.Liste.SelectedIndexChanged -= IlKutusu_SecimDegisti;
+                    sutun.Kota.ValueChanged -= Kota_Degisti;
+                    sutun.Doldur(gruplar[i]);
+                    ilKutulari[gruplar[i]] = sutun.Liste;
+                    sutun.Liste.ItemCheck += IlKutusu_ItemCheck;
+                    sutun.Liste.SelectedIndexChanged += IlKutusu_SecimDegisti;
+                    sutun.Kota.ValueChanged += Kota_Degisti;
+                }
             }
-
-            pnl_iller.Controls.Add(tablo);
-
-            // Kutular calisma aninda olustu; form acilirken uygulanan
-            // tema onlara ulasmadi.
-            Tema.Uygula(tablo);
-        }
-
-        /// <summary>
-        /// Bir il grubunun kutusu: ustte kota, ortada il listesi,
-        /// altta toplu secim dugmeleri. Hepsi Dock ile yerlesiyor,
-        /// pencere buyudugunde liste de buyuyor.
-        /// </summary>
-        private Control GrupKutusu(IlGrubu grup)
-        {
-            GroupBox kutu = new GroupBox();
-            kutu.Text = grup.Ad + "   (" + grup.Iller.Count + ")";
-            kutu.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            kutu.Dock = DockStyle.Fill;
-            kutu.Margin = new Padding(3);
-            kutu.Padding = new Padding(6, 4, 6, 6);
-
-            CheckedListBox liste = new CheckedListBox();
-            // Tek tik yalnizca SECER, isareti degistirmez. Onceden tek tik
-            // isareti de ceviriyordu: operator "bu ilden devam et" icin ile
-            // tiklayinca il yayindan cikiyor ve donus o ili atliyordu.
-            // Isaret, secili satira ikinci tikla ya da bosluk tusuyla degisir.
-            liste.CheckOnClick = false;
-            liste.Dock = DockStyle.Fill;
-            liste.Font = new Font("Segoe UI", 10F);
-            liste.IntegralHeight = false;
-            liste.Tag = grup;
-            liste.ItemCheck += IlKutusu_ItemCheck;
-            liste.SelectedIndexChanged += IlKutusu_SecimDegisti;
-
-            foreach (IlSatiri satir in grup.Iller)
-                liste.Items.Add(satir, satir.Yayin);
-
-            ilKutulari[grup] = liste;
-
-            // Dock siralamasi: once Fill eklenir, Top ve Bottom sonra;
-            // boylece liste ikisinin arasinda kalir.
-            kutu.Controls.Add(liste);
-            kutu.Controls.Add(DugmeSeridi(grup));
-            kutu.Controls.Add(KotaSeridi(grup));
-
-            return kutu;
-        }
-
-        private Control KotaSeridi(IlGrubu grup)
-        {
-            Panel serit = new Panel();
-            serit.Dock = DockStyle.Top;
-            serit.Height = 28;
-
-            Label lbl = new Label();
-            lbl.Text = "Peş peşe";
-            lbl.Font = new Font("Segoe UI", 8.25F);
-            lbl.Location = new Point(2, 6);
-            lbl.Size = new Size(64, 16);
-
-            NumericUpDown kota = new NumericUpDown();
-            kota.Minimum = 0;
-            kota.Maximum = 81;
-            kota.Value = Math.Min(81, Math.Max(0, grup.Kota));
-            kota.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            kota.Location = new Point(66, 2);
-            kota.Size = new Size(54, 23);
-            kota.Tag = grup;
-            kota.ValueChanged += Kota_Degisti;
-
-            serit.Controls.Add(lbl);
-            serit.Controls.Add(kota);
-
-            return serit;
-        }
-
-        private Control DugmeSeridi(IlGrubu grup)
-        {
-            TableLayoutPanel serit = new TableLayoutPanel();
-            serit.Dock = DockStyle.Bottom;
-            serit.Height = 36;
-            serit.ColumnCount = 2;
-            serit.RowCount = 1;
-            serit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            serit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-
-            serit.Controls.Add(YardimciDugme("Tümü", grup, true));
-            serit.Controls.Add(YardimciDugme("Temizle", grup, false));
-
-            return serit;
-        }
-
-        private Button YardimciDugme(string metin, IlGrubu grup, bool sec)
-        {
-            Button dugme = new Button();
-            dugme.Text = metin;
-            dugme.Font = new Font("Segoe UI", 8.25F);
-            dugme.Dock = DockStyle.Fill;
-            dugme.Margin = new Padding(1);
-
-            dugme.Click += delegate
-            {
-                CheckedListBox liste = ilKutulari[grup];
-
-                liste.BeginUpdate();
-                for (int i = 0; i < liste.Items.Count; i++) liste.SetItemChecked(i, sec);
-                liste.EndUpdate();
-            };
-
-            return dugme;
+            finally { ilTablosu.ResumeLayout(true); }
         }
 
         private void Kota_Degisti(object sender, EventArgs e)

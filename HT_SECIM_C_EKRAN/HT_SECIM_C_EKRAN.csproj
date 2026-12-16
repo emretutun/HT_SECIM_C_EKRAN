@@ -75,7 +75,14 @@
     <Compile Include="Core\VizEngine.cs" />
     <Compile Include="Data\DataService.cs" />
     <Compile Include="Data\Models.cs" />
+    <Compile Include="IlGrubuPaneli.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="IlGrubuPaneli.Designer.cs">
+      <DependentUpon>IlGrubuPaneli.cs</DependentUpon>
+    </Compile>
     <Compile Include="OperatorPaneli.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Form1.cs">
